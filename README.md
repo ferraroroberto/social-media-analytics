@@ -126,15 +126,20 @@ SUPABASE_KEY=your_supabase_anon_key_here
 SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key_here
 
 # API Configuration
-API_HOST=0.0.0.0
+API_HOST=127.0.0.1
 API_PORT=8000
 API_RELOAD=true
 
 # Dashboard Configuration
-DASHBOARD_HOST=0.0.0.0
+DASHBOARD_HOST=127.0.0.1
 DASHBOARD_PORT=8050
 DASHBOARD_DEBUG=true
+
+# Browser origins allowed to call the API (comma list; default is the dashboard's own origin)
+# API_CORS_ORIGINS=http://localhost:8050
 ```
+
+Both hosts default to loopback (`127.0.0.1`). Set `API_HOST` / `DASHBOARD_HOST` to `0.0.0.0` only on a network you trust; the Docker Compose file already does so inside its containers.
 
 ### 3. Run the Application
 
@@ -246,12 +251,23 @@ pre-commit install
 # Run tests
 make test
 
+# Gate: tests, then the security ratchet
+make gate
+
 # Run linting
 make lint
 
 # Format code
 make format
 ```
+
+### Security ratchet
+
+`scripts/security_ratchet.py` runs ruff, semgrep, pip-audit and gitleaks against the tree and fails on any finding not in `.ratchets/security.json`, which is empty. `make gate` runs it after the tests; rules and fixes are in `docs/security-ratchet.md`. semgrep, pip-audit and gitleaks run from `PATH`; ruff runs from the interpreter that runs the gate.
+
+A fix is preferred over a baseline entry. A reviewed false hit carries a `security-exempt: <reason>` comment on or above the flagged line.
+
+Saved models are pickles, so `save_model` writes a `<model>.joblib.sha256` file beside each model and `load_model` refuses a model whose digest is missing or does not match. Retrain a model that predates the digest.
 
 ### Adding New Models
 

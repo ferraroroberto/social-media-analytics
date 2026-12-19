@@ -29,6 +29,18 @@ from src.constants import PLATFORMS, CONTENT_TYPES, platform_label, content_type
 PLATFORM_OPTIONS = [{"label": platform_label(p), "value": p} for p in PLATFORMS]
 CONTENT_TYPE_OPTIONS = [{"label": content_type_label(c), "value": c} for c in CONTENT_TYPES]
 
+# Seconds to wait on the prediction API before the dashboard shows an error.
+API_TIMEOUT_S = 30
+
+
+def post_to_api(path: str, payload: dict) -> requests.Response:
+    """POST ``payload`` to the prediction API the owner configured in ``API_URL``."""
+    api_url = os.getenv("API_URL", "http://localhost:8000")
+    # security-exempt: API_URL is the owner's own deployment setting (a loopback or compose-network
+    # sibling), never a value a dashboard user or a request supplies
+    return requests.post(f"{api_url}{path}", json=payload, timeout=API_TIMEOUT_S)
+
+
 # Initialize Dash app
 app = dash.Dash(
     __name__,
@@ -230,8 +242,7 @@ def predict_engagement(n_clicks, platform, content_type, selected_date):
         }
         
         # Make API request
-        api_url = os.getenv("API_URL", "http://localhost:8000")
-        response = requests.post(f"{api_url}/predict", json=request_data)
+        response = post_to_api("/predict", request_data)
         
         if response.status_code == 200:
             result = response.json()
@@ -273,8 +284,7 @@ def analyze_caption(n_clicks, caption_text):
         }
         
         # Make API request
-        api_url = os.getenv("API_URL", "http://localhost:8000")
-        response = requests.post(f"{api_url}/analyze-caption", json=request_data)
+        response = post_to_api("/analyze-caption", request_data)
         
         if response.status_code == 200:
             result = response.json()
@@ -328,8 +338,7 @@ def analyze_best_times(n_clicks, platform, content_type):
         }
         
         # Make API request
-        api_url = os.getenv("API_URL", "http://localhost:8000")
-        response = requests.post(f"{api_url}/best-times", json=request_data)
+        response = post_to_api("/best-times", request_data)
         
         if response.status_code == 200:
             result = response.json()
@@ -379,8 +388,7 @@ def analyze_trends(n_clicks, platform, days_back):
         }
         
         # Make API request
-        api_url = os.getenv("API_URL", "http://localhost:8000")
-        response = requests.post(f"{api_url}/platform-trends", json=request_data)
+        response = post_to_api("/platform-trends", request_data)
         
         if response.status_code == 200:
             result = response.json()
@@ -429,6 +437,6 @@ def analyze_trends(n_clicks, platform, days_back):
 if __name__ == "__main__":
     app.run(
         debug=os.getenv("DASHBOARD_DEBUG", "true").lower() == "true",
-        host=os.getenv("DASHBOARD_HOST", "0.0.0.0"),
+        host=os.getenv("DASHBOARD_HOST", "127.0.0.1"),
         port=int(os.getenv("DASHBOARD_PORT", 8050))
     )
