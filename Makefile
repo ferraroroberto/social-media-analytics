@@ -1,12 +1,13 @@
 # Content Performance Predictor Makefile
 
-.PHONY: help install test lint format clean run-api run-dashboard build docker-build docker-run
+.PHONY: help install test gate lint format clean run-api run-dashboard build docker-build docker-run
 
 # Default target
 help:
 	@echo "Content Performance Predictor - Available commands:"
 	@echo "  install      - Install dependencies"
 	@echo "  test         - Run tests"
+	@echo "  gate         - Run the tests and the security ratchet"
 	@echo "  lint         - Run linting"
 	@echo "  format       - Format code"
 	@echo "  clean        - Clean generated files"
@@ -24,6 +25,10 @@ install:
 # Run tests
 test:
 	pytest tests/ -v
+
+# Gate: tests, then every enabled ratchet (scripts/run_ratchets.py reads .fleet.toml)
+gate: test
+	python scripts/run_ratchets.py
 
 # Run linting
 lint:

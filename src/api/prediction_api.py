@@ -6,7 +6,7 @@ from typing import Dict, List, Optional, Any
 from datetime import datetime, date
 import pandas as pd
 import numpy as np
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 import uvicorn
@@ -33,14 +33,33 @@ app = FastAPI(
     redoc_url="/redoc"
 )
 
-# Add CORS middleware
+# Browsers may call the API only from the dashboard's own origin unless the owner lists more.
+DEFAULT_CORS_ORIGINS = "http://localhost:8050,http://127.0.0.1:8050"
+CORS_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("API_CORS_ORIGINS", DEFAULT_CORS_ORIGINS).split(",")
+    if origin.strip()
+]
+
+# The API carries no cookies or sign-in, so cross-origin calls never need credentials.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    """Refuse framing and MIME sniffing, and send no referrer, on every response."""
+    response = await call_next(request)
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
 
 # Pydantic models for API requests/responses
 class PredictionRequest(BaseModel):
@@ -490,7 +509,7 @@ async def get_model_info(model_name: str):
 if __name__ == "__main__":
     uvicorn.run(
         "src.api.prediction_api:app",
-        host=os.getenv("API_HOST", "0.0.0.0"),
+        host=os.getenv("API_HOST", "127.0.0.1"),
         port=int(os.getenv("API_PORT", 8000)),
         reload=os.getenv("API_RELOAD", "true").lower() == "true"
     )

@@ -4,6 +4,9 @@ import pandas as pd
 import numpy as np
 from typing import Dict, List, Optional, Tuple, Any, Union
 import logging
+import hashlib
+import hmac
+import io
 import joblib
 import os
 import inspect
@@ -12,6 +15,9 @@ from sklearn.base import BaseEstimator
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 logger = logging.getLogger(__name__)
+
+# joblib files are pickles: loading one runs whatever code its bytes carry.
+DIGEST_SUFFIX = ".sha256"
 
 
 class BaseModel(ABC, BaseEstimator):
@@ -236,7 +242,14 @@ class BaseModel(ABC, BaseEstimator):
             'cat_categories': self._cat_categories
         }
 
-        joblib.dump(model_data, filepath)
+        buffer = io.BytesIO()
+        joblib.dump(model_data, buffer)
+        payload = buffer.getvalue()
+        with open(filepath, "wb") as model_file:
+            model_file.write(payload)
+        # The digest sidecar lets ``load_model`` refuse a file that changed after training.
+        with open(f"{filepath}{DIGEST_SUFFIX}", "w", encoding="utf-8") as digest_file:
+            digest_file.write(hashlib.sha256(payload).hexdigest())
         logger.info(f"Model saved to {filepath}")
     
     @classmethod
@@ -253,7 +266,20 @@ class BaseModel(ABC, BaseEstimator):
         if not os.path.exists(filepath):
             raise FileNotFoundError(f"Model file not found: {filepath}")
         
-        model_data = joblib.load(filepath)
+        digest_path = f"{filepath}{DIGEST_SUFFIX}"
+        if not os.path.exists(digest_path):
+            raise ValueError(
+                f"No digest file at {digest_path}; refusing to load an unverified model. "
+                "Retrain the model to write one."
+            )
+        with open(filepath, "rb") as model_file:
+            payload = model_file.read()
+        with open(digest_path, encoding="utf-8") as digest_file:
+            expected = digest_file.read().strip()
+        # Hash the exact bytes that are loaded below, so the file cannot change between check and load.
+        if not hmac.compare_digest(hashlib.sha256(payload).hexdigest(), expected):
+            raise ValueError(f"Digest mismatch for {filepath}; refusing to load a modified model")
+        model_data = joblib.load(io.BytesIO(payload))
         
         model_name = model_data['model_name']
         target_column = model_data['target_column']

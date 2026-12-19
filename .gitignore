@@ -7,6 +7,7 @@
 # descends into it to see the negation below.
 docs/*
 !docs/architecture.mmd
+!docs/security-ratchet.md
 
 # Ignore config.json file and .env file in the process directory
 config.json
