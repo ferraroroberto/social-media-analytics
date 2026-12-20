@@ -263,7 +263,7 @@ make format
 
 ### Security ratchet
 
-`scripts/security_ratchet.py` runs ruff, semgrep, pip-audit and gitleaks against the tree and fails on any finding not in `.ratchets/security.json`, which is empty. `make gate` runs it after the tests; rules and fixes are in `docs/security-ratchet.md`. semgrep, pip-audit and gitleaks run from `PATH`; ruff runs from the interpreter that runs the gate.
+`scripts/security_ratchet.py` runs ruff, semgrep, pip-audit and gitleaks against the tree and fails on any finding not in `.ratchets/security.json`, which is empty. `make gate` runs it after the tests; rules and fixes are in `docs/security-ratchet.md`. semgrep, pip-audit and gitleaks run from `PATH`; ruff runs from the interpreter that runs the gate and is installed by `requirements.txt`.
 
 A fix is preferred over a baseline entry. A reviewed false hit carries a `security-exempt: <reason>` comment on or above the flagged line.
 
