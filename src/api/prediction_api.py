@@ -17,6 +17,7 @@ from ..data.database import SupabaseClient
 from ..data.data_loader import DataLoader
 from ..features.feature_engineering import FeatureEngineer
 from ..models.prediction_models import create_model, BaseModel as MLBaseModel
+from ..utils.safe_redact import redact
 
 load_dotenv()
 
@@ -290,7 +291,7 @@ async def predict_engagement(request: PredictionRequest):
         raise
     except Exception as e:
         logger.error(f"Error in prediction: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=redact(e))
 
 @app.post("/analyze-caption", response_model=CaptionAnalysisResponse)
 async def analyze_caption(request: CaptionAnalysisRequest):
@@ -354,7 +355,7 @@ async def analyze_caption(request: CaptionAnalysisRequest):
         raise
     except Exception as e:
         logger.error(f"Error in caption analysis: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=redact(e))
 
 @app.post("/best-times", response_model=BestTimeResponse)
 async def get_best_posting_times(request: BestTimeRequest):
@@ -416,7 +417,7 @@ async def get_best_posting_times(request: BestTimeRequest):
         raise
     except Exception as e:
         logger.error(f"Error in best times analysis: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=redact(e))
 
 @app.post("/platform-trends", response_model=PlatformTrendResponse)
 async def get_platform_trends(request: PlatformTrendRequest):
@@ -485,7 +486,7 @@ async def get_platform_trends(request: PlatformTrendRequest):
         raise
     except Exception as e:
         logger.error(f"Error in platform trends analysis: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=redact(e))
 
 @app.get("/models")
 async def list_models():

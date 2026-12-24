@@ -1,4 +1,7 @@
 {
   "version": 1,
-  "entries": []
+  "entries": [
+    {"key": "pip-audit:CVE-2026-137940:pillow", "file": "requirements.txt", "reason": "no fixed release exists (13.0.0, the latest, is affected); the flaw is in ImageMath integer division, which this repo never calls; remove when Pillow ships the fix"},
+    {"key": "pip-audit:CVE-2026-92786:lightgbm", "file": "requirements.txt", "reason": "no fixed release exists (4.7.0, the latest, is affected); the flaw needs a crafted model file, and the app loads only models it trained itself; remove when LightGBM ships the fix"}
+  ]
 }
