@@ -3,7 +3,7 @@
 import os
 import logging
 from typing import Dict, List, Optional, Any
-from datetime import datetime, date
+from datetime import datetime, date as date_type
 import pandas as pd
 import numpy as np
 from fastapi import FastAPI, HTTPException, Depends, Request
@@ -67,7 +67,8 @@ class PredictionRequest(BaseModel):
     """Request model for content performance prediction."""
     platform: str = Field(..., description="Platform (linkedin, instagram, twitter, substack, threads)")
     content_type: str = Field(..., description="Content type (no_video, video)")
-    date: date = Field(..., description="Date for prediction")
+    # The field is named `date`, so the type needs an alias to stay resolvable.
+    date: date_type = Field(..., description="Date for prediction")
     model_type: str = Field(
         default="xgboost",
         description=(
@@ -82,7 +83,7 @@ class PredictionResponse(BaseModel):
     """Response model for content performance prediction."""
     platform: str
     content_type: str
-    date: date
+    date: date_type
     predicted_engagement: float
     confidence: Optional[float] = None
     model_used: str
